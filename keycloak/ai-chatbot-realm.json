@@ -32,9 +32,11 @@
     {
       "username": "user",
       "enabled": true,
+      "email": "user@example.com",
       "emailVerified": true,
       "firstName": "Normal",
       "lastName": "User",
+      "requiredActions": [],
       "credentials": [
         {
           "type": "password",
@@ -42,16 +44,16 @@
           "temporary": false
         }
       ],
-      "realmRoles": [
-        "USER"
-      ]
+      "realmRoles": ["USER"]
     },
     {
       "username": "admin-user",
       "enabled": true,
+      "email": "admin@example.com",
       "emailVerified": true,
       "firstName": "Admin",
       "lastName": "User",
+      "requiredActions": [],
       "credentials": [
         {
           "type": "password",
