@@ -6,9 +6,10 @@ import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
 import java.io.IOException;
 
+import static com.example.aichatbot.util.ElasticsearchConstants.DOCUMENT_INDEX;
+
 @Service
 public class ElasticsearchIndexInitializer {
-    private static final String INDEX_NAME = "document";
     private final ElasticsearchClient client;
     private final EmbeddingService embeddingService;
 
@@ -20,7 +21,7 @@ public class ElasticsearchIndexInitializer {
     @PostConstruct
     public void initialize() throws IOException {
         boolean exists = client.indices()
-                .exists(e -> e.index(INDEX_NAME))
+                .exists(e -> e.index(DOCUMENT_INDEX))
                 .value();
         if (exists) {
             return;
@@ -31,7 +32,7 @@ public class ElasticsearchIndexInitializer {
 
     private void createDocumentsIndex(int dimensions) throws IOException {
         client.indices().create(c -> c
-                .index(INDEX_NAME)
+                .index(DOCUMENT_INDEX)
                 .mappings(m -> m
                         .properties("documentId", p -> p.keyword(k -> k))
                         .properties("sourceName", p -> p.keyword(k -> k))

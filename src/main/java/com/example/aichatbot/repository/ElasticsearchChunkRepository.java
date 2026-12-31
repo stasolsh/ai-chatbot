@@ -12,9 +12,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.IntStream;
 
+import static com.example.aichatbot.util.ElasticsearchConstants.DOCUMENT_INDEX;
+
 @Service
 public class ElasticsearchChunkRepository implements ChunkRepository {
-    private static final String DOCUMENTS = "documents";
     private final ElasticsearchClient client;
     public ElasticsearchChunkRepository(ElasticsearchClient client) {
         this.client = client;
@@ -23,7 +24,7 @@ public class ElasticsearchChunkRepository implements ChunkRepository {
     @Override
     public void save(StoredChunk chunk) throws IOException {
         client.index(i -> i
-                .index(DOCUMENTS)
+                .index(DOCUMENT_INDEX)
                 .id(chunk.id())
                 .document(chunk));
     }
@@ -40,7 +41,7 @@ public class ElasticsearchChunkRepository implements ChunkRepository {
     public List<SearchResult> searchByText(String query, int limit) throws IOException {
         SearchResponse<StoredChunk> response = client.search(
                 search -> search
-                        .index(DOCUMENTS)
+                        .index(DOCUMENT_INDEX)
                         .size(limit)
                         .query(q -> q.match(m -> m
                                 .field("content")
@@ -71,7 +72,7 @@ public class ElasticsearchChunkRepository implements ChunkRepository {
     private SearchResponse<StoredChunk> getStoredChunkSearchResponse(float[] embedding, int limit) throws IOException {
         return client.search(
                 search -> search
-                        .index(DOCUMENTS)
+                        .index(DOCUMENT_INDEX)
                         .knn(knn -> knn
                                 .field("embedding")
                                 .queryVector(toFloatList(embedding))
