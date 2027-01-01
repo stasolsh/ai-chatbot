@@ -5,6 +5,9 @@ import com.example.aichatbot.dto.ChatRequest;
 import com.example.aichatbot.dto.ChatResult;
 import com.example.aichatbot.service.ChatService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -38,16 +41,37 @@ public class ChatController {
     }
 
     @DeleteMapping("/{sessionId}")
-    public void clearMemory(Authentication authentication, @PathVariable String sessionId) {
-        chatService.clearMemory(authentication.getName(), sessionId);
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void clearMemory(
+            Authentication authentication,
+            @PathVariable
+            @NotBlank
+            @Size(max = 100) String sessionId
+    ) {
+        chatService.clearMemory(
+                authentication.getName(),
+                sessionId
+        );
     }
 
-    @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+
+    @GetMapping(
+            value = "/stream",
+            produces = MediaType.TEXT_EVENT_STREAM_VALUE
+    )
     public SseEmitter stream(
             Authentication authentication,
-            @RequestParam String sessionId,
-            @RequestParam String message) {
-
-        return chatService.stream(authentication.getName(), sessionId, message);
+            @RequestParam
+            @NotBlank
+            @Size(max = 100) String sessionId,
+            @RequestParam
+            @NotBlank
+            @Size(max = 10_000) String message
+    ) {
+        return chatService.stream(
+                authentication.getName(),
+                sessionId,
+                message
+        );
     }
 }

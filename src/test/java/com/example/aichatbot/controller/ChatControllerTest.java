@@ -89,7 +89,7 @@ public class ChatControllerTest {
                                 )
                         ))
 
-                .andExpect(status().isOk());
+                .andExpect(status().isNoContent());
         verify(chatServiceImpl).clearMemory(userId, sessionId);
 
     }

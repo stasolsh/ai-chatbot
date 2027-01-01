@@ -59,7 +59,7 @@ public class ChatMemoryServiceImplTest {
     @Test
     public void shouldReturnMessagesInChronologicalOrder() {
         ConversationEntity conversation =
-                new ConversationEntity(SESSION_ID);
+                new ConversationEntity(USER_ID, SESSION_ID);
 
         ChatMessageEntity userMessage =
                 new ChatMessageEntity(
@@ -94,7 +94,7 @@ public class ChatMemoryServiceImplTest {
     @Test
     public void shouldAddUserMessageToExistingConversation() {
         ConversationEntity conversation =
-                new ConversationEntity(SESSION_ID);
+                new ConversationEntity(USER_ID, SESSION_ID);
 
         when(conversationRepository.findByUserIdAndSessionId(USER_ID, SESSION_ID))
                 .thenReturn(Optional.of(conversation));
@@ -114,7 +114,7 @@ public class ChatMemoryServiceImplTest {
     @Test
     public void shouldAddAiMessageToExistingConversation() {
         ConversationEntity conversation =
-                new ConversationEntity(SESSION_ID);
+                new ConversationEntity(USER_ID, SESSION_ID);
 
         when(conversationRepository.findByUserIdAndSessionId(USER_ID, SESSION_ID))
                 .thenReturn(Optional.of(conversation));
@@ -131,7 +131,7 @@ public class ChatMemoryServiceImplTest {
     @Test
     public void shouldCreateConversationWhenAddingFirstMessage() {
         ConversationEntity conversation =
-                new ConversationEntity(SESSION_ID);
+                new ConversationEntity(USER_ID, SESSION_ID);
 
         when(conversationRepository.findByUserIdAndSessionId(USER_ID, SESSION_ID))
                 .thenReturn(Optional.empty());

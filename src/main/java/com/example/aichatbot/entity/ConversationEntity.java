@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Entity
 @Table(name = "conversation",
@@ -40,22 +41,9 @@ public class ConversationEntity {
     protected ConversationEntity() {
     }
 
-    public ConversationEntity(String sessionId) {
-        this.sessionId = sessionId;
-        this.createdAt = Instant.now();
-    }
-
-    public ConversationEntity(String sessionId, Instant createdAt) {
-        this.sessionId = sessionId;
-        this.createdAt = createdAt;
-    }
-
-    public ConversationEntity(
-            String userId,
-            String sessionId
-    ) {
-        this.userId = userId;
-        this.sessionId = sessionId;
+    public ConversationEntity(String userId, String sessionId) {
+        this.userId = Objects.requireNonNull(userId, "userId must not be null");
+        this.sessionId = Objects.requireNonNull(sessionId, "sessionId must not be null");
         this.createdAt = Instant.now();
     }
 
