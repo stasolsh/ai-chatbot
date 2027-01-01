@@ -2,6 +2,7 @@ package com.example.aichatbot.service;
 
 import com.example.aichatbot.dto.ChatResult;
 import com.example.aichatbot.dto.DocumentSearchResult;
+import com.example.aichatbot.dto.UserAccessContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
@@ -21,6 +22,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -33,11 +35,12 @@ class ChatServiceImplTest {
     private static final String SESSION_ID = "SESSIONID";
     private static final String USER_ID = "USER_ID";
     private static final String MESSAGE = "MESSAGE";
-    private static final String CONTEXT = "Context";
     private static final String AI_ANSWER = "Ai message";
     public static final DocumentSearchResult DOCUMENT_SEARCH_RESULT = new DocumentSearchResult("Context", List.of());
     private static final DocumentSearchResult EMPTY_SEARCH_RESULT =
             new DocumentSearchResult("", List.of());
+    private static final UserAccessContext ACCESS_CONTEXT =
+            new UserAccessContext(USER_ID, Set.of("/developers"));
     private ChatService chatServiceImpl;
 
     @Mock
@@ -68,11 +71,11 @@ class ChatServiceImplTest {
                 .aiMessage(AiMessage.from(AI_ANSWER))
                 .build();
 
-        when(documentSearchService.findRelevantContext(MESSAGE)).thenReturn(CONTEXT);
+        when(documentSearchService.search(MESSAGE, ACCESS_CONTEXT)).thenReturn(DOCUMENT_SEARCH_RESULT);
         when(memoryService.getMessages(USER_ID, SESSION_ID)).thenReturn(messages);
         when(model.chat(anyList())).thenReturn(chatResponse);
 
-        String result = chatServiceImpl.chat(USER_ID, SESSION_ID, MESSAGE);
+        String result = chatServiceImpl.chat(ACCESS_CONTEXT, SESSION_ID, MESSAGE);
 
         assertEquals(AI_ANSWER, result);
 
@@ -99,11 +102,12 @@ class ChatServiceImplTest {
                 .aiMessage(AiMessage.from(AI_ANSWER))
                 .build();
 
-        when(documentSearchService.findRelevantContext(MESSAGE)).thenReturn("");
+        when(documentSearchService.search(MESSAGE, ACCESS_CONTEXT)).thenReturn(DocumentSearchResult.empty());
+
         when(memoryService.getMessages(USER_ID, SESSION_ID)).thenReturn(messages);
         when(model.chat(anyList())).thenReturn(chatResponse);
 
-        String result = chatServiceImpl.chat(USER_ID, SESSION_ID, MESSAGE);
+        String result = chatServiceImpl.chat(ACCESS_CONTEXT, SESSION_ID, MESSAGE);
 
         assertEquals(AI_ANSWER, result);
 
@@ -126,8 +130,8 @@ class ChatServiceImplTest {
         List<ChatMessage> messages = new ArrayList<>();
 
         when(memoryService.getMessages(USER_ID, SESSION_ID)).thenReturn(messages);
-        when(documentSearchService.search(anyString())).thenReturn(DOCUMENT_SEARCH_RESULT);
-        SseEmitter emitter = chatServiceImpl.stream(USER_ID, SESSION_ID, MESSAGE);
+        when(documentSearchService.search(MESSAGE, ACCESS_CONTEXT)).thenReturn(DOCUMENT_SEARCH_RESULT);
+        SseEmitter emitter = chatServiceImpl.stream(ACCESS_CONTEXT, SESSION_ID, MESSAGE);
 
         assertNotNull(emitter);
 
@@ -166,9 +170,9 @@ class ChatServiceImplTest {
                 new RuntimeException("Streaming failed");
 
         when(memoryService.getMessages(USER_ID, SESSION_ID)).thenReturn(messages);
-        when(documentSearchService.search(MESSAGE)).thenReturn(DOCUMENT_SEARCH_RESULT);
+        when(documentSearchService.search(MESSAGE, ACCESS_CONTEXT)).thenReturn(DOCUMENT_SEARCH_RESULT);
 
-        SseEmitter emitter = chatServiceImpl.stream(USER_ID, SESSION_ID, MESSAGE);
+        SseEmitter emitter = chatServiceImpl.stream(ACCESS_CONTEXT, SESSION_ID, MESSAGE);
 
         assertNotNull(emitter);
 
@@ -194,9 +198,9 @@ class ChatServiceImplTest {
         List<ChatMessage> messages = new ArrayList<>();
 
         when(memoryService.getMessages(USER_ID, SESSION_ID)).thenReturn(messages);
-        when(documentSearchService.search(MESSAGE))
+        when(documentSearchService.search(MESSAGE, ACCESS_CONTEXT))
                 .thenReturn(EMPTY_SEARCH_RESULT);
-        chatServiceImpl.stream(USER_ID, SESSION_ID, MESSAGE);
+        chatServiceImpl.stream(ACCESS_CONTEXT, SESSION_ID, MESSAGE);
 
         ArgumentCaptor<StreamingChatResponseHandler> handlerCaptor =
                 ArgumentCaptor.forClass(StreamingChatResponseHandler.class);
@@ -219,13 +223,13 @@ class ChatServiceImplTest {
     @Test
     void shouldReturnChatResult() {
         List<ChatMessage> messages = new ArrayList<>();
-        when(documentSearchService.search(MESSAGE)).thenReturn(DOCUMENT_SEARCH_RESULT);
+        when(documentSearchService.search(MESSAGE, ACCESS_CONTEXT)).thenReturn(DOCUMENT_SEARCH_RESULT);
         when(memoryService.getMessages(USER_ID, SESSION_ID)).thenReturn(messages);
         when(model.chat(anyList())).thenReturn(ChatResponse.builder()
                 .aiMessage(AiMessage.from(AI_ANSWER))
                 .build());
 
-        ChatResult chatResult = chatServiceImpl.chatResult(USER_ID, SESSION_ID, MESSAGE);
+        ChatResult chatResult = chatServiceImpl.chatResult(ACCESS_CONTEXT, SESSION_ID, MESSAGE);
         verify(memoryService).addUserMessage(USER_ID, SESSION_ID, MESSAGE);
 
         assertEquals(AI_ANSWER, chatResult.answer());

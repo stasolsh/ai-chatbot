@@ -1,9 +1,6 @@
 package com.example.aichatbot.service;
 
-import com.example.aichatbot.dto.ChatResult;
-import com.example.aichatbot.dto.DocumentSearchResult;
-import com.example.aichatbot.dto.StreamErrorEvent;
-import com.example.aichatbot.dto.StreamTokenEvent;
+import com.example.aichatbot.dto.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.SystemMessage;
@@ -12,6 +9,7 @@ import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.chat.response.StreamingChatResponseHandler;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -51,26 +49,25 @@ public class ChatServiceImpl implements ChatService {
     }
 
     @Override
-    public String chat(String userId, String sessionId, String message) {
-        String context = documentSearchService.findRelevantContext(message);
-        List<ChatMessage> messages = memoryService.getMessages(userId, sessionId);
-        if (!context.isBlank()) {
-            messages.add(SystemMessage.from(DOCUMENT_CONTEXT.formatted(context)));
-        }
-        messages.add(UserMessage.from(message));
-        ChatResponse response = model.chat(messages);
-        String answer = response.aiMessage().text();
-        memoryService.addUserMessage(userId, sessionId, message);
-        memoryService.addAiMessage(userId, sessionId, answer);
-        return answer;
+    public String chat(
+            UserAccessContext accessContext,
+            String sessionId,
+            String message
+    ) {
+        return chatResult(
+                accessContext,
+                sessionId,
+                message
+        ).answer();
     }
 
     @Override
-    public SseEmitter stream(String userId, String sessionId, String message) {
+    public SseEmitter stream(UserAccessContext accessContext, String sessionId, String message) {
+        String userId = accessContext.userId();
         SseEmitter emitter = new SseEmitter(120_000L);
 
         DocumentSearchResult searchResult =
-                documentSearchService.search(message);
+                documentSearchService.search(message, accessContext);
 
         List<ChatMessage> messages =
                 new ArrayList<>(memoryService.getMessages(userId, sessionId));
@@ -87,60 +84,21 @@ public class ChatServiceImpl implements ChatService {
 
         streamingChatModel.chat(
                 messages,
-                new StreamingChatResponseHandler() {
-
-                    @Override
-                    public void onPartialResponse(String token) {
-                        answer.append(token);
-                        sendEvent(
-                                emitter,
-                                "token",
-                                new StreamTokenEvent(token)
-                        );
-                    }
-
-                    @Override
-                    public void onCompleteResponse(
-                            ChatResponse response
-                    ) {
-                        memoryService.addUserMessage(userId, sessionId, message);
-                        memoryService.addAiMessage(
-                                userId,
-                                sessionId,
-                                answer.toString()
-                        );
-
-                        sendEvent(
-                                emitter,
-                                "sources",
-                                searchResult.sources()
-                        );
-
-                        sendEvent(emitter, "done", Map.of());
-                        emitter.complete();
-                    }
-
-                    @Override
-                    public void onError(Throwable error) {
-                        sendEvent(
-                                emitter,
-                                "error",
-                                new StreamErrorEvent(error.getMessage())
-                        );
-
-                        emitter.completeWithError(error);
-                    }
-                }
+                createStreamingChatResponseHandler(sessionId, message, answer, emitter, userId, searchResult)
         );
 
         return emitter;
     }
 
     @Override
-    public ChatResult chatResult(String userId, String sessionId, String message) {
-        DocumentSearchResult searchResult =
-                documentSearchService.search(message);
+    public ChatResult chatResult(UserAccessContext accessContext, String sessionId, String message) {
+        String userId = accessContext.userId();
 
+        DocumentSearchResult searchResult =
+                documentSearchService.search(
+                        message,
+                        accessContext
+                );
         List<ChatMessage> messages =
                 new ArrayList<>(memoryService.getMessages(userId, sessionId));
 
@@ -182,5 +140,52 @@ public class ChatServiceImpl implements ChatService {
         } catch (IOException exception) {
             emitter.completeWithError(exception);
         }
+    }
+
+    private @NonNull StreamingChatResponseHandler createStreamingChatResponseHandler(String sessionId, String message, StringBuilder answer, SseEmitter emitter, String userId, DocumentSearchResult searchResult) {
+        return new StreamingChatResponseHandler() {
+
+            @Override
+            public void onPartialResponse(String token) {
+                answer.append(token);
+                sendEvent(
+                        emitter,
+                        "token",
+                        new StreamTokenEvent(token)
+                );
+            }
+
+            @Override
+            public void onCompleteResponse(
+                    ChatResponse response
+            ) {
+                memoryService.addUserMessage(userId, sessionId, message);
+                memoryService.addAiMessage(
+                        userId,
+                        sessionId,
+                        answer.toString()
+                );
+
+                sendEvent(
+                        emitter,
+                        "sources",
+                        searchResult.sources()
+                );
+
+                sendEvent(emitter, "done", Map.of());
+                emitter.complete();
+            }
+
+            @Override
+            public void onError(Throwable error) {
+                sendEvent(
+                        emitter,
+                        "error",
+                        new StreamErrorEvent(error.getMessage())
+                );
+
+                emitter.completeWithError(error);
+            }
+        };
     }
 }

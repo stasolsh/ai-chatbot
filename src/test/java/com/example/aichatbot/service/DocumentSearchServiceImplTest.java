@@ -3,6 +3,7 @@ package com.example.aichatbot.service;
 import com.example.aichatbot.dto.DocumentSearchResult;
 import com.example.aichatbot.dto.SearchResult;
 import com.example.aichatbot.dto.StoredChunk;
+import com.example.aichatbot.dto.UserAccessContext;
 import com.example.aichatbot.repository.ElasticsearchChunkRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -27,6 +29,8 @@ public class DocumentSearchServiceImplTest {
     private static final double SCORE = 10.0;
     private static final List<SearchResult> SEARCH_RESULTS = List.of(new SearchResult("id", DOCUMENT_ID,
             "sourceName", CHUNK_NUMBER, CONTENT, SCORE));
+    private static final UserAccessContext ACCESS_CONTEXT =
+            new UserAccessContext("user1", Set.of("/developers"));
     private DocumentSearchService documentSearchService;
     @Mock
     private EmbeddingServiceImpl embeddingService;
@@ -58,7 +62,7 @@ public class DocumentSearchServiceImplTest {
         when(elasticsearchChunkRepository.searchByVector(any(float[].class), anyInt())).thenReturn(SEARCH_RESULTS);
         when(reciprocalRankFusion.fuse(anyList(), anyList(), anyInt())).thenReturn(SEARCH_RESULTS);
 
-        DocumentSearchResult relevantContext = documentSearchService.search(CONTENT);
+        DocumentSearchResult relevantContext = documentSearchService.search(CONTENT, ACCESS_CONTEXT);
 
         assertNotNull(relevantContext);
         assertEquals(CONTENT, relevantContext.context());
@@ -89,9 +93,17 @@ public class DocumentSearchServiceImplTest {
 
         RuntimeException exception = assertThrows(
                 RuntimeException.class,
-                () -> documentSearchService.search(CONTENT)
+                () -> documentSearchService.search(CONTENT, ACCESS_CONTEXT)
         );
 
         assertTrue(exception.getMessage().contains("Could not perform hybrid search"));
+    }
+
+    @Test
+    void shouldRejectMissingAccessContext() {
+        assertThrows(
+                NullPointerException.class,
+                () -> documentSearchService.search(CONTENT, null)
+        );
     }
 }
