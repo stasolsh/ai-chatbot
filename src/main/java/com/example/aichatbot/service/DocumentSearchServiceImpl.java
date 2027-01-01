@@ -1,14 +1,12 @@
 package com.example.aichatbot.service;
 
-import com.example.aichatbot.dto.DocumentSearchResult;
-import com.example.aichatbot.dto.DocumentSource;
-import com.example.aichatbot.dto.SearchResult;
-import com.example.aichatbot.dto.StoredChunk;
+import com.example.aichatbot.dto.*;
 import com.example.aichatbot.repository.ChunkRepository;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -42,7 +40,8 @@ public final class DocumentSearchServiceImpl implements DocumentSearchService {
     }
 
     @Override
-    public DocumentSearchResult search(String question) {
+    public DocumentSearchResult search(String question, UserAccessContext accessContext) {
+        Objects.requireNonNull(accessContext);
         try {
             float[] embedding = embeddingService.embed(question);
 

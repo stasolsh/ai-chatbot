@@ -1,12 +1,13 @@
 package com.example.aichatbot.service;
 
 import com.example.aichatbot.dto.ChatResult;
+import com.example.aichatbot.dto.UserAccessContext;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 public interface ChatService {
 
     String chat(
-            String userId,
+            UserAccessContext accessContext,
             String sessionId,
             String message
     );
@@ -17,13 +18,13 @@ public interface ChatService {
     );
 
     SseEmitter stream(
-            String userId,
+            UserAccessContext accessContext,
             String sessionId,
             String message
     );
 
     ChatResult chatResult(
-            String userId,
+            UserAccessContext accessContext,
             String sessionId,
             String message
     );

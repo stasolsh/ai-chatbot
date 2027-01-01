@@ -3,6 +3,7 @@ package com.example.aichatbot.controller;
 import com.example.aichatbot.dto.ChatApiResponse;
 import com.example.aichatbot.dto.ChatRequest;
 import com.example.aichatbot.dto.ChatResult;
+import com.example.aichatbot.security.UserAccessContextFactory;
 import com.example.aichatbot.service.ChatService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -10,6 +11,8 @@ import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -18,18 +21,20 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 public class ChatController {
 
     private final ChatService chatService;
+    private final UserAccessContextFactory accessContextFactory;
 
-    public ChatController(ChatService chatService) {
+    public ChatController(ChatService chatService, UserAccessContextFactory accessContextFactory) {
         this.chatService = chatService;
+        this.accessContextFactory = accessContextFactory;
     }
 
     @PostMapping
     public ChatApiResponse chat(
-            Authentication authentication,
+            @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody ChatRequest request
     ) {
         ChatResult result = chatService.chatResult(
-                authentication.getName(),
+                accessContextFactory.create(jwt),
                 request.sessionId(),
                 request.message()
         );
@@ -60,16 +65,14 @@ public class ChatController {
             produces = MediaType.TEXT_EVENT_STREAM_VALUE
     )
     public SseEmitter stream(
-            Authentication authentication,
-            @RequestParam
-            @NotBlank
-            @Size(max = 100) String sessionId,
-            @RequestParam
-            @NotBlank
-            @Size(max = 10_000) String message
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam @NotBlank @Size(max = 100)
+            String sessionId,
+            @RequestParam @NotBlank @Size(max = 10_000)
+            String message
     ) {
         return chatService.stream(
-                authentication.getName(),
+                accessContextFactory.create(jwt),
                 sessionId,
                 message
         );
